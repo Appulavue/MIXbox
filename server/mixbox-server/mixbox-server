@@ -1,0 +1,73 @@
+#!/bin/bash
+# MIXbox Server command line - MIT licence - github.com/Appulavue/mixbox
+set -u
+APP=/opt/mixbox-server/app
+SERVICES="mixbox-srtla mixbox-mediamtx mixbox-panel mixbox-stats"
+INSTALL_URL="https://raw.githubusercontent.com/Appulavue/mixbox/main/server/install.sh"
+
+need_root() { [ "$(id -u)" -eq 0 ] || { echo "Please run with sudo: sudo mixbox-server $*"; exit 1; }; }
+as_mixbox() { runuser -u mixbox -- env MIXBOX_PASSWORD="${MIXBOX_PASSWORD:-}" python3 "$APP/panel.py" "$@"; }
+
+case "${1:-help}" in
+  status)
+    need_root "$@"
+    as_mixbox status
+    echo
+    for s in $SERVICES; do printf '  %-18s %s\n' "$s" "$(systemctl is-active "$s")"; done
+    ;;
+  reset-password|set-password)
+    need_root "$@"
+    as_mixbox set-password < /dev/tty
+    ;;
+  set-stream-id)
+    need_root "$@"
+    [ -n "${2:-}" ] || { echo "Usage: sudo mixbox-server set-stream-id NEW_ID"; exit 1; }
+    as_mixbox set-stream-id "$2"
+    ;;
+  restart)
+    need_root "$@"
+    systemctl restart $SERVICES && echo "MIXbox Server restarted."
+    ;;
+  logs)
+    case "${2:-all}" in
+      srtla)    journalctl -u mixbox-srtla -n 100 --no-pager ;;
+      mediamtx) journalctl -u mixbox-mediamtx -n 100 --no-pager ;;
+      panel)    journalctl -u mixbox-panel -n 100 --no-pager ;;
+      relay)    tail -n 100 /var/lib/mixbox/relay.log 2>/dev/null || echo "No relay log yet." ;;
+      *)        journalctl -u mixbox-srtla -u mixbox-mediamtx -u mixbox-panel -n 120 --no-pager ;;
+    esac
+    ;;
+  update)
+    need_root "$@"
+    curl -fsSL "$INSTALL_URL" | bash -s -- --update
+    ;;
+  uninstall)
+    need_root "$@"
+    read -r -p "Remove MIXbox Server from this machine? Type 'yes' to confirm: " ans < /dev/tty
+    [ "$ans" = "yes" ] || { echo "Cancelled."; exit 0; }
+    systemctl disable --now $SERVICES 2>/dev/null
+    rm -f /etc/systemd/system/mixbox-*.service /usr/local/bin/mixbox-server
+    systemctl daemon-reload
+    if command -v certbot >/dev/null; then
+      for d in /etc/letsencrypt/live/*/; do
+        n="$(basename "$d")"; [ "$n" = "README" ] || certbot delete --non-interactive --cert-name "$n" >/dev/null 2>&1
+      done
+    fi
+    rm -rf /opt/mixbox-server /etc/mixbox /var/lib/mixbox
+    userdel mixbox 2>/dev/null
+    echo "MIXbox Server removed. Firewall rules were left as they are (see: sudo ufw status)."
+    ;;
+  *)
+    cat <<'EOF'
+MIXbox Server
+
+  mixbox-server status                 connection details and service state
+  sudo mixbox-server reset-password    set a new password
+  sudo mixbox-server set-stream-id ID  change the stream ID
+  sudo mixbox-server restart           restart all MIXbox services
+  mixbox-server logs [srtla|mediamtx|panel|relay]
+  sudo mixbox-server update            update to the latest version
+  sudo mixbox-server uninstall         remove MIXbox Server
+EOF
+    ;;
+esac

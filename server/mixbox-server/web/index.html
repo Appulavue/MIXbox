@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIXbox Server</title>
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<!-- sign in -->
+<main id="login" class="login hidden">
+  <form id="loginForm" class="login-card">
+    <img src="/logo.png" alt="MIXbox" class="login-logo">
+    <p class="muted" id="loginHost">Server panel</p>
+    <label>Server password
+      <input type="password" id="pw" autocomplete="current-password" required>
+    </label>
+    <button type="submit" class="btn primary big">Sign in</button>
+    <p class="err" id="loginErr" role="alert"></p>
+    <p class="muted small center">The password you set during install. Forgot it? Run <code>mixbox-server reset-password</code> over SSH.</p>
+  </form>
+</main>
+
+<!-- dashboard -->
+<div id="dash" class="hidden">
+  <header class="topbar">
+    <div class="wrap row">
+      <img src="/logo.png" alt="MIXbox" class="top-logo">
+      <span class="top-title">Server</span>
+      <span class="muted" id="topIp"></span>
+      <span class="pill" id="topState">…</span>
+      <button class="link" id="logout">Sign out</button>
+    </div>
+  </header>
+
+  <main class="wrap stack">
+    <div class="cols">
+      <section class="card grow-wide">
+        <div class="card-head"><h2>Incoming stream</h2><span id="inBadge" class="small"></span></div>
+        <div class="metrics4">
+          <div class="metric"><div class="lbl">Bitrate</div><div class="val" id="inRate">–</div></div>
+          <div class="metric"><div class="lbl">Bonded links</div><div class="val" id="inLinks">–</div></div>
+          <div class="metric"><div class="lbl">Receiving for</div><div class="val" id="inFor">–</div></div>
+          <div class="metric"><div class="lbl">Stream ID</div><div class="val" id="inSid">–</div></div>
+        </div>
+        <canvas id="graph" height="90" aria-label="Incoming bitrate over the last 5 minutes" role="img"></canvas>
+        <div class="muted small">Last 5 minutes · incoming bitrate</div>
+      </section>
+
+      <section class="card grow">
+        <div class="card-head"><h2>Relay</h2><span class="pill" id="relayPill">…</span></div>
+        <dl class="kv">
+          <dt>Destination</dt><dd id="rService">–</dd>
+          <dt>RTMP server</dt><dd class="mono" id="rUrl">–</dd>
+          <dt>Stream key</dt><dd class="mono" id="rKey">–</dd>
+          <dt>Mode</dt><dd>Stream copy · no re-encoding</dd>
+        </dl>
+        <p class="err small" id="rErr"></p>
+        <div class="note">Set from the MIXbox dock in OBS. The relay starts when your stream arrives and stops when it ends. Change the destination or key in the dock.</div>
+      </section>
+    </div>
+
+    <div class="cols">
+      <section class="card grow-wide">
+        <div class="card-head">
+          <div><h2>Stream probe</h2><div class="muted small" id="probeTime">Not probed yet</div></div>
+          <button class="btn" id="probeBtn">Probe input</button>
+        </div>
+        <div class="metrics3">
+          <div class="metric"><div class="lbl">VIDEO CODEC</div><div class="val sm" id="pCodec">–</div></div>
+          <div class="metric"><div class="lbl">RESOLUTION</div><div class="val sm" id="pRes">–</div></div>
+          <div class="metric"><div class="lbl">FRAME RATE</div><div class="val sm" id="pFps">–</div></div>
+          <div class="metric"><div class="lbl">PIXEL FORMAT</div><div class="val sm" id="pPix">–</div></div>
+          <div class="metric"><div class="lbl">AUDIO</div><div class="val sm" id="pAudio">–</div></div>
+          <div class="metric"><div class="lbl">AUDIO BITRATE</div><div class="val sm" id="pAbr">–</div></div>
+        </div>
+        <p class="small" id="pCompat"></p>
+      </section>
+
+      <section class="card grow">
+        <h2>Settings</h2>
+        <label>Stream ID
+          <span class="row">
+            <input id="sidInput" maxlength="32" autocomplete="off">
+            <button class="btn" id="sidSave">Save</button>
+          </span>
+        </label>
+        <p class="warn small">After changing it, enter the new stream ID in MIXbox on your laptop too. It can't be changed while live.</p>
+        <p class="small" id="sidMsg" role="status"></p>
+        <div class="divider"></div>
+        <div class="row between">
+          <div><div>Server password</div><div class="muted small">Also used by MIXbox to connect</div></div>
+          <button class="btn" id="pwToggle">Change</button>
+        </div>
+        <form id="pwForm" class="stack-sm hidden">
+          <label>Current password<input type="password" id="pwCur" autocomplete="current-password"></label>
+          <label>New password<input type="password" id="pwNew" autocomplete="new-password"></label>
+          <label>Repeat new password<input type="password" id="pwNew2" autocomplete="new-password"></label>
+          <button class="btn primary" type="submit">Save password</button>
+          <p class="small" id="pwMsg" role="status"></p>
+        </form>
+      </section>
+    </div>
+
+    <section class="card info5">
+      <div><div class="lbl">Server IP</div><div id="sIp">–</div></div>
+      <div><div class="lbl">SRTLA port</div><div id="sPort">–</div></div>
+      <div><div class="lbl">CPU · RAM</div><div id="sCpu">–</div></div>
+      <div><div class="lbl">Data this month</div><div id="sData">–</div></div>
+      <div><div class="lbl">Version · uptime</div><div id="sVer">–</div></div>
+    </section>
+
+    <footer class="row between muted small">
+      <span>MIXbox Server by AppulaVue · free and open source</span>
+      <a href="https://github.com/sponsors/Appulavue" target="_blank" rel="noopener">Sponsor MIXbox</a>
+    </footer>
+  </main>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
